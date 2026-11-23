@@ -799,7 +799,104 @@ only when pulled forward deliberately.
 
 ## After Iter 36
 
-## Iter 38 — Coding-app popularity data (planned)
+## Iter 37 — Sessions tab in debug UI (done)
+- Value: debugging "why did this key pick this model?" becomes a
+  glance at the Sessions tab — last 4 digits of the key, model
+  namespace, provider, precision class, and pinned-at timestamp
+  (RFC3339). Pins are keyed by seeded hash of (Authorization, model)
+  with 30-min TTL; the key suffix is extracted at store time so the
+  raw key never lands in the table.
+- Shipped: `UiSession` struct + `sessions: Vec<UiSession>` in
+  `UiSummary`; `Router::ui_summary()` collects live pins; new
+  `Sessions` tab in `templates/ui.html` with a table; `lib.rs`
+  renders it. Callers fill the pin's key suffix via
+  `extract_key_suffix`, so the raw credential never lands in the
+  table.
+- Test: `tests/ui.rs` shows sessions table when router has pins;
+  empty state when none. `cargo test --workspace`, clippy, fmt
+  clean.
+
+## After Iter 37
+## Iter 38 — OpenRouter Batch API (done)
+
+- Goal: first-class gateway support for OpenRouter's async Batch API
+  (~50% discount): submit a batch, poll it to completion. Before,
+  these paths rode the fallback proxy with a generic route label;
+  dedicated handlers give them their own metrics and docs.
+- Value: batch users get byte-correct submit (202) + status polling
+  through the gateway with the same concurrency shedding, body cap,
+  and error mapping as every other proxied path, observable as
+  `batch_submit` / `batch_status` in Prometheus.
+- Shipped: `POST /api/v1/batches` and `GET /api/v1/batches/{id}`
+  handlers forwarding method/path/query/headers/body untouched; the
+  upstream path is rewritten to `/v1/batches…` (Iter 25 convention)
+  so the configured `/api` base never doubles it. New `Route`
+  slots appended last so existing indices never shift.
+- Test: `tests/batch_api.rs` against a mock backend (submit 202 +
+  byte-equality, poll + byte-equality, query preserved, no `/api`
+  doubling with a suffixed base, both labels in `/metrics`); full
+  workspace green, clippy/fmt clean.
+
+## After Iter 38
+## Iter 39 — Sessions tab shows exact model + why (done)
+
+- Goal: answer "which exact model serves this session, and why was
+  it picked?" in the debug UI. Before, a pin row showed only the
+  session namespace + provider — on virtual tiers the backend model
+  id was invisible, and no row explained the selection.
+- Value: operators see per pin the backend model id with its live
+  catalog params (tag, quant, prompt/completion/effective $/M,
+  tier/score, tools/decisions support) plus the recorded rule:
+  eligibility gates and ordering calculation that won (majority
+  class vote, quality floor, cheapest-effective-cost blend,
+  tie-breaks, throttle skip, minindex floor where set).
+- Shipped: `Pin` stores backend model, tag, quantization, and a
+  human-readable reason built at each of the seven fresh-pick sites
+  (direct, pinned, low/think, lowest, decision, batch, free);
+  `UiSession` joins the pin with the current snapshot for live
+  params (exact-tag match, provider+class fallback, `live=false`
+  when the offering vanished) and the `/ui` sessions table renders
+  all of it, stale pins marked. Rows sort by
+  (namespace, key suffix, provider) for stable reading.
+- Test: new `tests/ui.rs`
+  `ui_sessions_tab_shows_backend_model_params_and_reason` routes a
+  virtual `low` id and a direct model, then asserts the backend id,
+  live params, and rule text on both rows (raw keys never
+  rendered); full workspace green. Note: this environment ships no
+  rustfmt/clippy binaries, so the fmt/clippy gates were not run —
+  new code follows the surrounding style manually.
+
+## After Iter 39
+## Iter 40 — Smart + minindex examples in the UIs (done)
+
+- Goal: both features existed (smart since Iter 26, minindex since
+  Iter 33) but neither appeared as an example in any UI — the
+  inspector's fixed combos skipped smart by design and minindex by
+  omission, and the catalog UI never connected its coding index to
+  the gateway filter it powers.
+- Value: operators meet both features where they look. Gateway
+  `/ui`: two fixed minindex inspector combos
+  (`low/minindex/40`, `privacy/think/minindex/70`) in their own
+  top-3 group with key-refresh support; smart example ids with
+  tier sets on the Classifier tab; a composition note on the
+  virtual menu (minindex/pinned-model/fallback/full-chain forms).
+  Catalog UI overview ties coding coverage to `/minindex/` with a
+  worked example id. Smart stays out of the catalog UI — it is a
+  gateway classifier leg, not catalog data.
+- Shipped: `MININDEX_PREVIEW_IDS` const; inspector renders both
+  fixed groups from one loop (row ids prefixed per group) and the
+  refresh script dispatches per group; static example blocks on
+  the Classifier tab and virtual menu; one catalog overview
+  paragraph. `docs/routing.md` inspector paragraph updated.
+- Test: new gateway `ui_shows_smart_and_minindex_examples`
+  (combos, row ids, refresh coverage, smart ids, menu examples)
+  plus a catalog overview assertion; full workspace green
+  (43 suites). fmt/clippy binaries still absent here, same
+  manual-style note as Iter 39.
+
+## After Iter 40
+
+## Iter 41 — Coding-app popularity data (planned)
 
 - Goal: Collect coding-focused popularity data from OpenRouter rankings.
 - Value: The gateway knows which models developers actually use most.
@@ -807,7 +904,7 @@ only when pulled forward deliberately.
   popular.rs, store in catalog meta. Test: mock rankings → filter → aggregate.
 - Proposal: `docs/proposals/2026-11-18-popularity-first-ranking.md`.
 
-## Iter 39 — Popularity-first ranking orientation (planned)
+## Iter 42 — Popularity-first ranking orientation (planned)
 
 - Goal: A new `RankOrientation::PopularityFirst` that puts coding-popular
   models first, then price-segments.
@@ -815,7 +912,7 @@ only when pulled forward deliberately.
 - Shipped: `compare()` arm, `rank_catalog()` produces new ordering.
   Test: popularity beats price; unknown popularity sorts last.
 
-## Iter 40 — Gateway: popularity-first routing (planned)
+## Iter 43 — Gateway: popularity-first routing (planned)
 
 - Goal: Gateway reads and uses the popularity-first ordering.
 - Value: `openrouter/pair/coding` picks cheapest coding-popular model;
@@ -823,7 +920,7 @@ only when pulled forward deliberately.
 - Shipped: New virtual IDs, fallback chain. Test: popular routes over
   unpopular; coding tier picks cheapest popular.
 
-## Iter 41 — Long-tail min-value fallback (planned)
+## Iter 44 — Long-tail min-value fallback (planned)
 
 - Goal: For models outside the popularity tiers, route to cheapest
   eligible offering per type.
@@ -831,7 +928,7 @@ only when pulled forward deliberately.
 - Shipped: `decide_ordered_virtual` falls back to `Price` orientation
   when no popularity data. Test: rare model → cheapest offering.
 
-## Iter 42 — UI: popularity visibility (planned)
+## Iter 45 — UI: popularity visibility (planned)
 
 - Goal: Show popularity data in the debug UI.
 - Value: Operators can see why a model was chosen.
@@ -839,11 +936,11 @@ only when pulled forward deliberately.
   column; Inspector: rank in candidate table. Metrics: popularity
   counters. Test: popularity section + metrics present.
 
-## Iter 43 — Default switch + validation (planned)
+## Iter 46 — Default switch + validation (planned)
 
 - Goal: Make popularity-first the default for `low`/`think`, with rollback.
 - Value: The system learns what developers want and routes accordingly.
 - Shipped: `ROUTING_DEFAULT` flag (default: `popularity_first`). A/B
   validation. Rollback path. Test: flag honored; fallback works.
 
-## After Iter 43
+## After Iter 46

@@ -280,26 +280,59 @@ cheap judge model, classifier-based routing.
       the inspector shows it. Deploy with/after the first v9
       publish. Test: extraction + processing + migrate + wire-pin
       suite + preview carry; full workspace green (40 suites).
-- [ ] **Iter 38 — Coding-app popularity data.** Collect coding-focused
+- [x] **Iter 37 — Sessions tab in debug UI.** New `Sessions` tab on
+      `GET /ui` (behind `GATEWAY_UI=1`) showing all active session
+      pins: last 4 digits of the API key, model namespace, pinned
+      provider, precision class, and pinned-at timestamp (RFC3339).
+      Pins are keyed by seeded hash of (Authorization, model) with
+      30-min TTL; the key suffix is extracted at store time so the
+      raw key never lands in the table. Test: `tests/ui.rs` shows
+      sessions table when router has pins; empty state when none.
+- [x] **Iter 38 — OpenRouter Batch API.** Dedicated `POST
+      /api/v1/batches` (submit, 202) and `GET /api/v1/batches/{id}`
+      (poll) handlers with the standard shedding/cap/error mapping;
+      upstream path rewritten to `/v1/batches…` (Iter 25, no `/api`
+      doubling); own `batch_submit` / `batch_status` metrics slots.
+      Test: `tests/batch_api.rs` (submit/poll byte-equality, query
+      kept, suffixed-base no-doubling, labels in `/metrics`).
+- [x] **Iter 39 — Sessions tab shows exact model + why.** Each
+      pin row names the backend model id serving the session (which
+      differs from the namespace on virtual tiers) with its live
+      catalog params (tag, quant, prompt/completion/effective
+      $/M, tier/score, tools/decisions) plus the recorded
+      selection rule (eligibility gates + ordering calculation).
+      Stale pins (offering left the catalog) are marked. Test:
+      `tests/ui.rs` virtual + direct rows assert backend id,
+      params, and rule text; raw keys never rendered.
+- [x] **Iter 40 — Smart + minindex examples in the UIs.** Gateway
+      `/ui`: two fixed minindex inspector combos (plain + privacy,
+      key-refresh covers both groups), smart example ids on the
+      Classifier tab, composition note on the virtual menu
+      (minindex/pinned/fallback forms); inspector points smart at
+      the Classifier tab. Catalog UI overview ties the coding
+      index to the gateway `/minindex/` filter with an example.
+      Test: gateway `ui_shows_smart_and_minindex_examples` +
+      catalog overview assertion; full workspace green.
+- [ ] **Iter 41 — Coding-app popularity data.** Collect coding-focused
       popularity from OpenRouter rankings API. `CODING_APPS` config,
       filter + aggregate, store in catalog meta. Test: mock rankings
       → coding filter → aggregate; empty allowlist → all-model fallback.
-- [ ] **Iter 39 — Popularity-first ranking orientation.** New
+- [ ] **Iter 42 — Popularity-first ranking orientation.** New
       `RankOrientation::PopularityFirst` in rank.rs. Popular model
       beats unpopular; within tier, cheapest wins. Test: popularity
       beats price; unknown popularity sorts last.
-- [ ] **Iter 40 — Gateway: popularity-first routing.** Gateway reads
+- [ ] **Iter 43 — Gateway: popularity-first routing.** Gateway reads
       popularity_first ranking. `openrouter/pair/coding` +
       `coding/think` virtual IDs. Fallback chain. Test: popular
       routes over unpopular; coding tier picks cheapest popular.
-- [ ] **Iter 41 — Long-tail min-value fallback.** Unknown models →
+- [ ] **Iter 44 — Long-tail min-value fallback.** Unknown models →
       cheapest provider per type. Test: rare model → cheapest offering.
-- [ ] **Iter 42 — UI: popularity visibility.** `/ui` shows top
+- [ ] **Iter 45 — UI: popularity visibility.** `/ui` shows top
       coding-popular models, popularity column per model, inspector
       shows rank. Metrics: popularity counters. Test: popularity
       section + metrics present.
-- [ ] **Iter 43 — Default switch + validation.** `ROUTING_DEFAULT`
+- [ ] **Iter 46 — Default switch + validation.** `ROUTING_DEFAULT`
       flag (default: `popularity_first`). A/B validation. Rollback
       path. Test: flag honored; fallback to quality_first.
 
-## After Iter 43
+## After Iter 46

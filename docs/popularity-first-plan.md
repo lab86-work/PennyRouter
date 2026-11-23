@@ -5,7 +5,7 @@
 This plan turns the proposal into small, testable iterations. Each ships
 one layer, is testable alone, and adds value on its own.
 
-## Iter 38 — Coding-app popularity data
+## Iter 41 — Coding-app popularity data
 
 **Goal:** Collect and store coding-focused popularity data from OpenRouter.
 
@@ -34,7 +34,7 @@ Cursor, etc.), not just what's on the menu.
 CODING_APPS=Cline,Roo Code,Cursor,Continue,Zed,Aider,GitHub Copilot,Windsurf
 ```
 
-## Iter 39 — Popularity-first ranking orientation
+## Iter 42 — Popularity-first ranking orientation
 
 **Goal:** A new `popularity_first` ordering that puts coding-popular models first,
 then price-segments into low/think tiers.
@@ -61,7 +61,7 @@ then price-segments into low/think tiers.
   - Unknown popularity sorts last
   - Tier floor applies within popularity
 
-## Iter 40 — Gateway: popularity-first routing
+## Iter 43 — Gateway: popularity-first routing
 
 **Goal:** Gateway reads and uses the popularity-first ordering.
 
@@ -86,7 +86,7 @@ then price-segments into low/think tiers.
   - Fallback to default when no popularity data
   - `x-pennyrouter-tier: coding` header
 
-## Iter 41 — Long-tail min-value fallback
+## Iter 44 — Long-tail min-value fallback
 
 **Goal:** For models outside the popularity tiers, always route to the
 cheapest eligible offering per type.
@@ -107,7 +107,7 @@ cheapest eligible offering per type.
   - `openrouter/pair/model/rare-model` → cheapest offering
   - Popularity tier > price tier for known models
 
-## Iter 42 — UI: popularity visibility
+## Iter 45 — UI: popularity visibility
 
 **Goal:** Show popularity data in the debug UI.
 
@@ -129,7 +129,7 @@ cheapest eligible offering per type.
   - Inspector shows popularity in candidate rows
   - Metrics include popularity counters
 
-## Iter 43 — Default switch + validation
+## Iter 46 — Default switch + validation
 
 **Goal:** Make popularity-first the default for `low`/`think`, with rollback.
 
@@ -150,20 +150,20 @@ cheapest eligible offering per type.
 ## Dependencies
 
 ```
-Iter 38 (data)
-  └─▶ Iter 39 (ranking)
-       └─▶ Iter 40 (routing)
-            ├─▶ Iter 41 (long-tail)
-            └─▶ Iter 42 (UI)
-                 └─▶ Iter 43 (default switch)
+Iter 41 (data)
+  └─▶ Iter 42 (ranking)
+       └─▶ Iter 43 (routing)
+            ├─▶ Iter 44 (long-tail)
+            └─▶ Iter 45 (UI)
+                 └─▶ Iter 46 (default switch)
 ```
 
 ## Rollout Plan
 
-1. **Iter 38-39**: Ship data + ranking. No gateway behavior change.
-2. **Iter 40-41**: Ship routing. Default stays `quality_first`.
-3. **Iter 42**: Ship UI. Operators can compare.
-4. **Iter 43**: Switch default. Monitor. Rollback if needed.
+1. **Iter 41-42**: Ship data + ranking. No gateway behavior change.
+2. **Iter 43-44**: Ship routing. Default stays `quality_first`.
+3. **Iter 45**: Ship UI. Operators can compare.
+4. **Iter 46**: Switch default. Monitor. Rollback if needed.
 
 ## Open Decisions
 

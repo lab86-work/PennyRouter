@@ -728,6 +728,10 @@ pub fn app_with_state(state: AppState) -> Router {
         // Responses bodies carry the same `model` field, so they get
         // the same routing, budget, and floor policy (Iter 14).
         .route("/v1/responses", post(routed_completion))
+        // OpenRouter Batch API (Iter 38): asynchronous batch processing
+        // at a discount. Submit returns 202, poll with GET.
+        .route("/api/v1/batches", post(batch_submit))
+        .route("/api/v1/batches/{id}", get(batch_status))
         // OpenRouter-native aliases (Iter 25): native SDKs address the
         // same routed handler under `/api/v1/…`. The upstream path is
         // rewritten to `/v1/…` before forwarding, so the configured
@@ -973,6 +977,7 @@ async fn ui_page(State(state): State<AppState>) -> Response {
     let mut inspector = String::new();
     let mut classifier = String::new();
     let mut metrics_panel = String::new();
+    let mut sessions_panel = String::new();
     let router = state.router_handle();
     {
         let page = &mut overview;
@@ -998,6 +1003,14 @@ async fn ui_page(State(state): State<AppState>) -> Response {
                     page.push_str(&format!("<li>{}</li>", esc(id)));
                 }
                 page.push_str("</ul>");
+                page.push_str(
+                    "<p>Every id composes with a coding-index floor \
+                    <code>/minindex/&lt;0..=100&gt;</code> \
+                    (e.g. <code>openrouter/pair/low/minindex/50</code>); pinned-model form \
+                    <code>openrouter/pair/model/&lt;id&gt;</code>; fallback form \
+                    <code>openrouter/pair/free/fallback/low</code> \
+                    (full chain: <code>openrouter/pair/privacy/think/minindex/40/fallback/low</code>).</p>",
+                );
                 // Popularity pins: top OpenRouter models (menu pins, served
                 // passthrough) and hot apps, with the citation timestamp.
                 // The Data API publishes no per-app models, so apps are
@@ -1128,76 +1141,94 @@ async fn ui_page(State(state): State<AppState>) -> Response {
                     None => "-",
                 }
             }
-            for (i, id) in routing::FIXED_PREVIEW_IDS.iter().enumerate() {
-                let preview = router.preview(id, None, 3);
-                page.push_str(&format!("<h4>{}</h4>", esc(id)));
-                match &preview.fresh {
-                    Some(fresh) => page.push_str(&format!(
-                        "<p id=\"fixed-{i}-pick\">Fresh pick: <strong>{}</strong> ({})</p>",
-                        esc(&fresh.provider),
-                        esc(&fresh.model_id),
-                    )),
-                    None => page.push_str(&format!(
-                        "<p id=\"fixed-{i}-pick\">No eligible offering{}</p>",
-                        preview
-                            .rejection
-                            .as_ref()
-                            .map(|r| format!(" ({})", esc(r.code)))
-                            .unwrap_or_default(),
-                    )),
+            for (prefix, ids) in [
+                ("fixed", routing::FIXED_PREVIEW_IDS.as_slice()),
+                ("minindex", routing::MININDEX_PREVIEW_IDS.as_slice()),
+            ] {
+                if prefix == "minindex" {
+                    page.push_str(
+                        "<h3>Fixed minindex combinations (top 3)</h3>\
+                    <p>Same tiers with a coding-index floor (<code>/minindex/&lt;n&gt;</code>): \
+                    only models with a known AA coding index at or above the floor can win.</p>",
+                    );
                 }
-                page.push_str(
-                "<table><thead><tr><th>#</th><th>provider</th><th>backend model</th><th>tag</th>\
-                <th>prompt $/M</th><th>completion $/M</th><th>cache-read $/M</th>\
-                <th>cache-write $/M</th><th>effective $/M</th><th>promo</th><th>class</th>\
-                <th>quant</th>\
-                <th>tier</th><th>score</th><th>tools</th><th>decisions</th>\
-                <th>free</th><th>availability</th><th>rank</th></tr></thead>",
-            );
-                page.push_str(&format!("<tbody id=\"fixed-{i}-rows\">"));
-                for (n, c) in preview.candidates.iter().enumerate() {
-                    page.push_str(&format!(
-                        "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
-                    <td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
-                    <td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
-                    <td>{}</td><td>{}</td><td>{}</td></tr>",
-                        n + 1,
-                        esc(&c.provider),
-                        esc(&c.model_id),
-                        c.tag.as_deref().map(esc).unwrap_or_else(|| "-".to_string()),
-                        money(c.price_prompt),
-                        money(c.price_completion),
-                        money(c.price_cache_read),
-                        money(c.price_cache_write),
-                        money(c.effective_cost),
-                        c.promo_discount
-                            .map(|d| format!("{d:.2}"))
-                            .unwrap_or_else(|| "-".to_string()),
-                        class(&c.precision_class),
-                        text(&c.quantization),
-                        text(&c.quality_tier),
-                        c.quality_score
-                            .map(|s| format!("{s:.3}"))
-                            .unwrap_or_else(|| "-".to_string()),
-                        bool3(c.supports_tools),
-                        bool3(c.supports_decisions),
-                        if c.free_eligible { "yes" } else { "no" },
-                        if c.throttled {
-                            "cool-down"
-                        } else {
-                            "available"
-                        },
-                        c.rank_index
-                            .map(|r| r.to_string())
-                            .unwrap_or_else(|| "-".to_string()),
-                    ));
+                for (i, id) in ids.iter().enumerate() {
+                    let preview = router.preview(id, None, 3);
+                    page.push_str(&format!("<h4>{}</h4>", esc(id)));
+                    match &preview.fresh {
+                        Some(fresh) => page.push_str(&format!(
+                            "<p id=\"{prefix}-{i}-pick\">Fresh pick: <strong>{}</strong> ({})</p>",
+                            esc(&fresh.provider),
+                            esc(&fresh.model_id),
+                        )),
+                        None => page.push_str(&format!(
+                            "<p id=\"{prefix}-{i}-pick\">No eligible offering{}</p>",
+                            preview
+                                .rejection
+                                .as_ref()
+                                .map(|r| format!(" ({})", esc(r.code)))
+                                .unwrap_or_default(),
+                        )),
+                    }
+                    page.push_str(
+                    "<table><thead><tr><th>#</th><th>provider</th><th>backend model</th><th>tag</th>\
+                    <th>prompt $/M</th><th>completion $/M</th><th>cache-read $/M</th>\
+                    <th>cache-write $/M</th><th>effective $/M</th><th>promo</th><th>class</th>\
+                    <th>quant</th>\
+                    <th>tier</th><th>score</th><th>tools</th><th>decisions</th>\
+                    <th>free</th><th>availability</th><th>rank</th></tr></thead>",
+                );
+                    page.push_str(&format!("<tbody id=\"{prefix}-{i}-rows\">"));
+                    for (n, c) in preview.candidates.iter().enumerate() {
+                        page.push_str(&format!(
+                            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
+                        <td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
+                        <td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
+                        <td>{}</td><td>{}</td><td>{}</td></tr>",
+                            n + 1,
+                            esc(&c.provider),
+                            esc(&c.model_id),
+                            c.tag.as_deref().map(esc).unwrap_or_else(|| "-".to_string()),
+                            money(c.price_prompt),
+                            money(c.price_completion),
+                            money(c.price_cache_read),
+                            money(c.price_cache_write),
+                            money(c.effective_cost),
+                            c.promo_discount
+                                .map(|d| format!("{d:.2}"))
+                                .unwrap_or_else(|| "-".to_string()),
+                            class(&c.precision_class),
+                            text(&c.quantization),
+                            text(&c.quality_tier),
+                            c.quality_score
+                                .map(|s| format!("{s:.3}"))
+                                .unwrap_or_else(|| "-".to_string()),
+                            bool3(c.supports_tools),
+                            bool3(c.supports_decisions),
+                            if c.free_eligible { "yes" } else { "no" },
+                            if c.throttled {
+                                "cool-down"
+                            } else {
+                                "available"
+                            },
+                            c.rank_index
+                                .map(|r| r.to_string())
+                                .unwrap_or_else(|| "-".to_string()),
+                        ));
+                    }
+                    page.push_str("</tbody></table>");
                 }
-                page.push_str("</tbody></table>");
             }
         } else {
             page.push_str("<p>Routing off: no catalog loaded.</p>");
         }
         page.push_str("</div>");
+        page.push_str(
+            "<p>Smart ids (<code>openrouter/pair/smart</code>, \
+            <code>openrouter/pair/smart/max</code>, plus <code>privacy/</code> variants) \
+            need a live classifier leg, so they have no fixed preview — see the \
+            Classifier tab for examples, or paste one into Custom model below.</p>",
+        );
         page.push_str(
             "<h3>Custom model</h3>\
         <p><label>Model: <input id=\"inspector-model\" size=\"48\" \
@@ -1254,18 +1285,11 @@ async fn ui_page(State(state): State<AppState>) -> Response {
         var hash=document.getElementById('inspector-hash');\
         hash.textContent=data.session_key_hash_hex?('hash '+data.session_key_hash_hex):'';}\
         catch(e){box.textContent='preview failed: '+e;}};\
-        document.getElementById('inspector-refresh').onclick=async function(){\
-        var ids=[];var els=document.querySelectorAll('[id^=\"fixed-\"][id$=\"-rows\"]');\
-        for(var k=0;k<els.length;k++){ids.push(k);}\
-        var models=['openrouter/pair/free','openrouter/pair/low','openrouter/pair/think',\
-        'openrouter/pair/decision','openrouter/pair/decision/free','openrouter/pair/batch',\
-        'openrouter/pair/privacy/free',\
-        'openrouter/pair/privacy/low','openrouter/pair/privacy/think','openrouter/pair/privacy/decision',\
-        'openrouter/pair/privacy/decision/free','openrouter/pair/privacy/batch'];\
+        async function insRefreshGroup(prefix,models){\
         for(var i=0;i<models.length;i++){\
         try{var data=await insFetch(models[i],3);\
-        var rows=document.getElementById('fixed-'+i+'-rows');\
-        var pick=document.getElementById('fixed-'+i+'-pick');\
+        var rows=document.getElementById(prefix+'-'+i+'-rows');\
+        var pick=document.getElementById(prefix+'-'+i+'-pick');\
         if(rows){var h='';for(var j=0;j<data.candidates.length;j++){var c=data.candidates[j];\
         h+='<tr><td>'+(j+1)+'</td><td>'+insEsc(c.provider)+'</td><td>'+insEsc(c.model_id)+'</td><td>'\
         +(c.tag?insEsc(c.tag):'-')+'</td><td>'+insMoney(c.price_prompt)+'</td><td>'+insMoney(c.price_completion)\
@@ -1281,7 +1305,15 @@ async fn ui_page(State(state): State<AppState>) -> Response {
         if(pick){if(data.sticky){pick.innerHTML='With this key'+(data.sticky_hit?' (sticky)':' (fresh)')\
         +': <strong>'+insEsc(data.sticky.provider)+'</strong> ('+insEsc(data.sticky.model_id)+')';}}\
         if(data.session_key_hash_hex){document.getElementById('inspector-hash').textContent='hash '+data.session_key_hash_hex;}}\
-        catch(e){}}};\
+        catch(e){}}}\
+        document.getElementById('inspector-refresh').onclick=async function(){\
+        await insRefreshGroup('fixed',['openrouter/pair/free','openrouter/pair/low','openrouter/pair/think',\
+        'openrouter/pair/decision','openrouter/pair/decision/free','openrouter/pair/batch',\
+        'openrouter/pair/privacy/free',\
+        'openrouter/pair/privacy/low','openrouter/pair/privacy/think','openrouter/pair/privacy/decision',\
+        'openrouter/pair/privacy/decision/free','openrouter/pair/privacy/batch']);\
+        await insRefreshGroup('minindex',['openrouter/pair/low/minindex/40',\
+        'openrouter/pair/privacy/think/minindex/70']);};\
         </script>",
     );
     }
@@ -1301,6 +1333,19 @@ async fn ui_page(State(state): State<AppState>) -> Response {
             ));
         }
     }
+        page.push_str(
+            "<h3>Example ids</h3><ul>\
+            <li><code>openrouter/pair/smart</code> — the classifier picks \
+            <code>free</code>, <code>lowest</code>, or <code>low</code> per request</li>\
+            <li><code>openrouter/pair/smart/max</code> — the classifier may also pick \
+            <code>think</code></li>\
+            <li><code>openrouter/pair/privacy/smart/max/minindex/40</code> — privacy fields \
+            plus a coding-index floor compose; a <code>/fallback/</code> suffix never does \
+            (<code>smart/.../fallback/...</code> is rejected)</li>\
+            </ul>\
+            <p>Paste one into the Inspector custom-model box: without a live classifier leg \
+            it previews as <code>smart_requires_classifier</code>.</p>",
+        );
         {
             let summary = state.metrics.classifier_summary();
             page.push_str("<table><tr><th>result</th><th>tier</th><th>count</th></tr>");
@@ -1336,12 +1381,80 @@ async fn ui_page(State(state): State<AppState>) -> Response {
         page.push_str(&esc(&state.metrics.render()));
         page.push_str("</pre>");
     }
+    {
+        let page = &mut sessions_panel;
+        if let Some(router) = router.as_ref() {
+            let summary = router.ui_summary();
+            if summary.sessions.is_empty() {
+                page.push_str("<p>No active sessions (pins expire 30 min after creation).</p>");
+            } else {
+                page.push_str(
+                    "<p>One row per live pin: the requested session id, the exact backend model \
+                    serving it with its current catalog params, and the rule that selected it. \
+                    A <em>stale</em> backend id means the pinned offering left the catalog \
+                    (reload changed the set) — the next request re-routes.</p>",
+                );
+                page.push_str(
+                    "<div class=\"table-scroll\"><table><thead><tr><th>Key suffix</th><th>Model</th>\
+                    <th>Backend model</th><th>Provider</th><th>Tag</th><th>Precision</th><th>Quant</th>\
+                    <th>Prompt $/M</th><th>Completion $/M</th><th>Effective $/M</th><th>Tier</th>\
+                    <th>Score</th><th>Tools</th><th>Decisions</th><th>Pinned at (UTC)</th>\
+                    <th>Why selected</th></tr></thead><tbody>",
+                );
+                for session in &summary.sessions {
+                    let tools = match session.supports_tools {
+                        Some(true) => "yes",
+                        Some(false) => "no",
+                        None => "-",
+                    };
+                    let decisions = match session.supports_decisions {
+                        Some(true) => "yes",
+                        Some(false) => "no",
+                        None => "-",
+                    };
+                    let backend = if session.live {
+                        esc(&session.backend_model)
+                    } else {
+                        format!("{} <em>(stale)</em>", esc(&session.backend_model))
+                    };
+                    page.push_str(&format!(
+                        "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
+                        <td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td>\
+                        <td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                        esc(&session.key_suffix),
+                        esc(&session.model),
+                        backend,
+                        esc(&session.provider),
+                        text(&session.tag),
+                        class(&session.precision_class),
+                        text(&session.quantization),
+                        money(session.price_prompt),
+                        money(session.price_completion),
+                        money(session.effective_cost),
+                        text(&session.quality_tier),
+                        session
+                            .quality_score
+                            .map(|s| format!("{s:.3}"))
+                            .unwrap_or_else(|| "-".to_string()),
+                        tools,
+                        decisions,
+                        esc(&session.pinned_at),
+                        esc(&session.reason),
+                    ));
+                }
+                page.push_str("</tbody></table></div>");
+            }
+        } else {
+            page.push_str("<p>Routing: off (no catalog).</p>");
+        }
+    }
     let body = UI_TEMPLATE
         .replace("{{overview}}", &overview)
         .replace("{{models}}", &models_panel)
         .replace("{{inspector}}", &inspector)
         .replace("{{classifier}}", &classifier)
-        .replace("{{metrics}}", &metrics_panel);
+        .replace("{{metrics}}", &metrics_panel)
+        .replace("{{sessions}}", &sessions_panel);
     (
         StatusCode::OK,
         [("content-type", "text/html; charset=utf-8")],
@@ -1395,6 +1508,80 @@ async fn models_list(State(state): State<AppState>) -> Response {
         })),
     )
         .into_response()
+}
+
+/// OpenRouter Batch API (Iter 38): submit an asynchronous batch of
+/// requests for discounted processing. Returns 202 with the batch
+/// object on submission; poll GET /api/v1/batches/{id} for status.
+async fn batch_submit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    body: Body,
+) -> Response {
+    let permit = match acquire_upstream_slot(&state).await {
+        Some(permit) => permit,
+        None => {
+            state.metrics.load_shed();
+            return service_unavailable();
+        }
+    };
+    let buffered = match read_capped_body(&state, body).await {
+        Ok(buffered) => buffered,
+        Err(response) => return *response,
+    };
+    // Native-alias strip (Iter 25): forward as `/v1/batches` so the
+    // configured `/api` base never doubles it.
+    let path = uri
+        .path_and_query()
+        .map(|path_and_query| strip_api_prefix(path_and_query.as_str()))
+        .unwrap_or_else(|| "/v1/batches".to_string());
+    let default_base = state.upstream_base_url.clone();
+    forward_upstream(
+        &state,
+        &default_base,
+        permit,
+        &Method::POST,
+        &path,
+        &headers,
+        buffered,
+    )
+    .await
+}
+
+/// OpenRouter Batch API (Iter 38): poll the status of a submitted batch.
+/// Returns the batch object with current status (validating, in_progress,
+/// finalizing, completed, failed, expired, cancelling, cancelled).
+async fn batch_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+) -> Response {
+    let permit = match acquire_upstream_slot(&state).await {
+        Some(permit) => permit,
+        None => {
+            state.metrics.load_shed();
+            return service_unavailable();
+        }
+    };
+    // GET requests have no body. The raw path forwards byte-verbatim
+    // (query string kept); the native `/api` prefix is stripped so
+    // the configured `/api` base never doubles it (Iter 25).
+    let path = uri
+        .path_and_query()
+        .map(|path_and_query| strip_api_prefix(path_and_query.as_str()))
+        .unwrap_or_else(|| "/v1/batches/".to_string());
+    let default_base = state.upstream_base_url.clone();
+    forward_upstream(
+        &state,
+        &default_base,
+        permit,
+        &Method::GET,
+        &path,
+        &headers,
+        Vec::new(),
+    )
+    .await
 }
 
 /// Observability middleware (Iter 3): request ID, latency histogram,
@@ -3453,10 +3640,7 @@ mod tests {
         let headers = |value: Option<&str>| {
             let mut headers = HeaderMap::new();
             if let Some(value) = value {
-                headers.insert(
-                    axum::http::header::AUTHORIZATION,
-                    value.parse().unwrap(),
-                );
+                headers.insert(axum::http::header::AUTHORIZATION, value.parse().unwrap());
             }
             headers
         };
@@ -3504,9 +3688,10 @@ mod tests {
     /// is pinned here rather than captured per request.)
     #[test]
     fn access_log_entry_marks_errors_only() {
-        let ok: serde_json::Value =
-            serde_json::from_str(&access_log_entry("r1", "GET", "other", 200, 1.5, "3456", None))
-                .unwrap();
+        let ok: serde_json::Value = serde_json::from_str(&access_log_entry(
+            "r1", "GET", "other", 200, 1.5, "3456", None,
+        ))
+        .unwrap();
         assert_eq!(ok["key"], serde_json::json!("3456"));
         assert_eq!(ok["status"], serde_json::json!(200));
         assert!(ok.get("error_code").is_none());
