@@ -16,7 +16,7 @@
 # .env.dev must stay 8080 — the gateway listens on $PORT.
 services:
   gateway:
-    image: ${IMAGE:-ghcr.io/lsk242/pennyrouter:latest}
+    image: ${IMAGE:-ghcr.io/lab86-work/pennyrouter:latest}
     container_name: gateway
     expose:
       - "8080"
@@ -34,7 +34,7 @@ services:
       - catalog-data:/catalog:ro
     restart: unless-stopped
   catalog-sync:
-    image: ${CATALOG_IMAGE:-ghcr.io/lsk242/pennyrouter-catalog:latest}
+    image: ${CATALOG_IMAGE:-ghcr.io/lab86-work/pennyrouter-catalog:latest}
     volumes:
       - catalog-data:/catalog
     env_file:
@@ -55,7 +55,7 @@ services:
   # force re-sync trigger file only (POST /resync writes
   # .resync-requested; the UI never touches the DB).
   catalog-ui:
-    image: ${CATALOG_IMAGE:-ghcr.io/lsk242/pennyrouter-catalog:latest}
+    image: ${CATALOG_IMAGE:-ghcr.io/lab86-work/pennyrouter-catalog:latest}
     container_name: catalog-ui
     command: ["catalog-ui", "--dir", "/catalog", "--bind", "0.0.0.0"]
     expose:

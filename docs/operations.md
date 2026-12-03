@@ -81,7 +81,7 @@ with `DEPLOY_PAYLOAD='{"pull":true,"forceRecreate":true}'`
 empty). Either deploy method per host, never both — both stacks
 use the same container names.
 
-CI builds `ghcr.io/lsk242/pennyrouter:latest` and smoke-tests `/health`
+CI builds `ghcr.io/lab86-work/pennyrouter:latest` and smoke-tests `/health`
 on every PR, and pushes it on merges to main. It also rejects any
 `build:` section in `compose.dev.yaml`, keeping deploys pull-only.
 
