@@ -71,7 +71,7 @@ variable "acme_email" {
 variable "gateway_image" {
   description = "Gateway image to pull (CI pushes :latest on every main merge)."
   type        = string
-  default     = "ghcr.io/lsk242/pennyrouter:latest"
+  default     = "ghcr.io/lab86-work/pennyrouter:latest"
 }
 
 variable "host_port" {
