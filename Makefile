@@ -53,7 +53,8 @@ load: ## Run the health-only load scaffold under the perf profile.
 
 compose-config: ## Validate the compose files render with the dev env.
 	docker compose --env-file .env.dev -f compose.yaml config --quiet
-	docker compose --env-file .env.dev -f compose.dev.yaml config --quiet && echo OK
+	docker compose --env-file .env.dev -f compose.dev.yaml config --quiet
+	docker compose --env-file .env.dev -f compose.srv.yaml config --quiet && echo OK
 
 deploy: ## Deploy the gateway to a server (needs DEPLOY_HOST=user@server).
 	./scripts/deploy.sh

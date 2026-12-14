@@ -1,0 +1,74 @@
+# Server stack (srv.lan via Dockhand): same services and config split
+# as compose.dev.yaml, but built on the host from the git checkout
+# instead of pulling GHCR images. Use as the Dockhand git stack
+# compose file (compose file path = compose.srv.yaml) with
+# "build on deploy" enabled, so each deploy runs
+# `docker compose build` in the synced checkout and recreates the
+# containers from the locally built images. Update detection is the
+# git commit: a push triggers a rebuild only when the stack syncs
+# (manual deploy, push webhook, or scheduled auto-update), and
+# Docker layer caching makes an unchanged checkout a no-op rebuild.
+# Images stay local to the host under the srv tags below and are
+# never pushed anywhere.
+# compose.dev.yaml stays pull-only (CI-enforced) for the GHCR /
+# scripts/deploy.sh paths; do not merge the two files.
+# Served behind a reverse proxy: no published ports anywhere —
+# expose 8080 only, exactly as in compose.dev.yaml.
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: ${IMAGE:-pennyrouter:srv}
+    container_name: gateway
+    expose:
+      - "8080"
+    env_file:
+      - .env.dev
+    environment:
+      # Secrets + custom URLs only (generic config arrives via
+      # env_file above), as in compose.dev.yaml.
+      MODAL_BASE_URL: ${MODAL_BASE_URL:-}
+      MODAL_MODELS: ${MODAL_MODELS:-}
+      BASETEN_MODELS: ${BASETEN_MODELS:-}
+    volumes:
+      - catalog-data:/catalog:ro
+    restart: unless-stopped
+  catalog-sync:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.catalog
+    image: ${CATALOG_IMAGE:-pennyrouter-catalog:srv}
+    container_name: catalog-sync
+    volumes:
+      - catalog-data:/catalog
+    env_file:
+      - .env.dev
+    environment:
+      # Secrets only (generic config arrives via env_file above):
+      # score backends + popularity-pins Data API key.
+      AA_API_KEY: ${AA_API_KEY:-}
+      BASETEN_API_KEY: ${BASETEN_API_KEY:-}
+      MODAL_KEY_ID: ${MODAL_KEY_ID:-}
+      MODAL_KEY_SECRET: ${MODAL_KEY_SECRET:-}
+      MODAL_SCORE_URL: ${MODAL_SCORE_URL:-}
+      RANKINGS_API_KEY: ${RANKINGS_API_KEY:-}
+    restart: unless-stopped
+  catalog-ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.catalog
+    image: ${CATALOG_IMAGE:-pennyrouter-catalog:srv}
+    container_name: catalog-ui
+    command: ["catalog-ui", "--dir", "/catalog", "--bind", "0.0.0.0"]
+    expose:
+      - "8080"
+    volumes:
+      - catalog-data:/catalog
+    environment:
+      CATALOG_UI: "1"
+      PORT: "8080"
+    restart: unless-stopped
+
+volumes:
+  catalog-data:

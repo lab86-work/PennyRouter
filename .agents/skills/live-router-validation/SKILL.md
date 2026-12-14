@@ -35,10 +35,15 @@ set -a; . tests/live/.env; set +a
 
 ## Deploy
 
-Pulled images only, never built on the server. The remote stack is
-the two-service dev file — always ship `compose.dev.yaml`, never
-`compose.prod.yaml` (prod is gateway-only and would orphan
-`catalog-sync`):
+Two deploy paths on srv.lan, never both (same container names).
+Until the Dockhand stack is switched, images are pulled, never
+built on the server, and the remote stack is the dev file — always ship
+`compose.dev.yaml`, never `compose.prod.yaml` (prod is
+gateway-only and would orphan `catalog-sync`). The build-on-host
+variant is `compose.srv.yaml`: point the Dockhand git stack at it
+with build-on-deploy enabled and each sync builds both Dockerfiles
+from the checkout into local `srv` image tags. Until that stack
+change is made and verified, use the pull path below:
 
 ```sh
 ./scripts/deploy.sh   # ships compose.dev.yaml + repo-root .env, pulls, restarts, health-checks

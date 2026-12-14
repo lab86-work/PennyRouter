@@ -124,6 +124,7 @@ PennyRouter/
   terraform/              # Hetzner deployment
   compose.yaml            # local dev (builds from source, publishes ports)
   compose.dev.yaml        # server stack (pulls GHCR images; proxy net, no ports)
+  compose.srv.yaml        # server stack variant (builds on host via Dockhand; no ports)
   compose.perf.yaml       # resource-capped perf profile
   .env.example            # canonical settings template (documents all vars)
   .env.dev                # committed dev values (generic only)

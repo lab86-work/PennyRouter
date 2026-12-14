@@ -81,6 +81,17 @@ with `DEPLOY_PAYLOAD='{"pull":true,"forceRecreate":true}'`
 empty). Either deploy method per host, never both — both stacks
 use the same container names.
 
+A build-on-host variant, `compose.srv.yaml`, serves git-stack
+hosts that build instead of pulling: identical services, env
+split, and container names as `compose.dev.yaml`, but each service
+carries a `build:` section (local `srv` image tags, never pushed).
+Point the Dockhand stack at it with build-on-deploy enabled and
+each sync builds from the checkout on the host — update detection
+is the git commit (manual deploy, push webhook, or scheduled
+auto-update), with Docker layer caching for unchanged checkouts.
+Never run both files on one host (same container names);
+`compose.dev.yaml` stays pull-only for the GHCR paths.
+
 CI builds `ghcr.io/lab86-work/pennyrouter:latest` and smoke-tests `/health`
 on every PR, and pushes it on merges to main. It also rejects any
 `build:` section in `compose.dev.yaml`, keeping deploys pull-only.

@@ -15,7 +15,10 @@ longer than one iteration.
    behind the reverse proxy. On git-stack hosts the same pull-only
    file deploys as a git stack (push-to-deploy;
    `scripts/deploy-webhook.sh` triggers a redeploy via a
-   configured API endpoint).
+   configured API endpoint). The build-on-host variant
+   (`compose.srv.yaml`) swaps the pull for a Dockhand
+   build-on-deploy from the git checkout — same services and
+   container names, local image tags only.
 2. **First cloud provider (now): Hetzner.** Selected from the
    six-provider comparison ([cloud-providers.md](cloud-providers.md)).
    Terraform-managed (`terraform/hetzner`): CCX13 VM, primary IPv4,
