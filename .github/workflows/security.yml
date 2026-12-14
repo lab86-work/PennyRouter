@@ -12,7 +12,7 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history so a push scans every commit, and PR ranges resolve.
           fetch-depth: 0
