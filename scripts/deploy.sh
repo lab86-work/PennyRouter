@@ -2,7 +2,7 @@
 # Deploy the stack to a server over ssh (platform track, Docker stage).
 #
 # Copies the pull-only compose file plus a merged env file (committed
-# `.env.dev` base overlaid with the gitignored `.env` secrets) to the
+# `.env.dev` base overlaid with the `.env` secrets) to the
 # server, then pulls the CI-built images from GitHub Packages and
 # restarts the services. Nothing is built on the server. When the
 # compose file loads generic config via `env_file: [.env.dev]`, the
@@ -27,7 +27,8 @@
 #   REMOTE_COMPOSE       Name on the server. Default: compose.yaml, so plain
 #                        `docker compose` finds it without -f.
 #   DEPLOY_ENV_FILE      Local base env file (generic config).
-#                        Default: the repo-root `.env.dev` (committed).
+#                        Default: the repo-root `.env.dev` (committed actual
+#                        dev values).
 #                        Must define PORT, IMAGE, and PROXY_NETWORK
 #                        (checked); IMAGE and CATALOG_IMAGE must be
 #                        pullable tags. HOST_PORT is local-dev-only —
@@ -36,7 +37,8 @@
 #                        from a one-off curl container on the proxy
 #                        network against http://gateway:$PORT/health.
 #   DEPLOY_SECRETS_FILE  Local secrets overlay (keys + custom URLs).
-#                        Default: the repo-root `.env` (gitignored).
+#                        Default: the repo-root `.env` (from `.env.sample`,
+#                        SOPS-encrypted; never plaintext in git).
 #                        Missing/empty = ship the base alone (no online
 #                        scoring keys; unset providers fail closed).
 #                        Overlay keys win over the base.

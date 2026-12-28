@@ -16,7 +16,7 @@ tests/live/
     router-smoke.sh          # /health, /v1/models, /ui, optional chat probe
     check-provider-config.sh # compose + deploy.sh carry provider config
     agent-logs.sh            # router / hermes / openclaw logs over ssh
-    validate-keys.sh         # provider keys (repo-root .env) vs free auth checks
+    validate-keys.sh         # provider keys (repo-root .env + tests/live/.env) vs free auth checks
 ```
 
 ## Quickstart
@@ -31,15 +31,20 @@ set -a; . tests/live/.env; set +a
 
 ## Secret rules
 
-- `tests/live/.env` is gitignored (`.env` basename rule) and holds
-  test-only values (router, models, hosts, the smoke probe key).
-  Only `.env.example` (placeholders) is committed.
+- `tests/live/.env` is gitignored (`tests/**/.env` rule) and holds
+  test-only values (router, models, hosts, the smoke probe key, and
+  optional local-test client keys like `OPENROUTER_API_KEY` /
+  `MODAL_API_KEY`). Only `.env.example` (placeholders) is committed.
 - The no-keys rule covers gateway *serving* keys: agents carry their
   own backend keys inside each request (pure BYOK).
 - Config keys (catalog score keys, provider URLs) live in the
   repo-root `.env` overlay, which `deploy.sh` merges with `.env.dev`
   and ships to the server as the remote `.env` (chmod 600). They
   are never needed in `tests/live/`.
+- Local-test-only client keys (`OPENROUTER_API_KEY`, `MODAL_API_KEY`)
+  live in the gitignored `tests/live/.env` (template:
+  `tests/live/.env.example`). They are never deployed and never belong
+  in the repo-root `.env` overlay.
 
 ## Plan
 

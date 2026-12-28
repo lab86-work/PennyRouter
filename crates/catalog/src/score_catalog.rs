@@ -457,7 +457,7 @@ fn read_auth(entry: &ScorerEntry, want: usize) -> Result<Vec<String>, Error> {
             std::env::var(name)
                 .ok()
                 .filter(|value| !value.is_empty())
-                .ok_or_else(|| Error::Scorer(format!("{name} is not set (see .env.example)")))
+                .ok_or_else(|| Error::Scorer(format!("{name} is not set (see .env.sample)")))
         })
         .collect()
 }

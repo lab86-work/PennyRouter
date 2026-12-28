@@ -1,6 +1,6 @@
-# PennyRouter common tasks. Everything is env-configurable; see .env.example
-# for all settings (.env.dev holds committed dev values, .env the gitignored
-# secrets overlay) and scripts/deploy*.sh for deploy settings.
+# PennyRouter common tasks. Everything is env-configurable; see .env.environment.sample
+# for all settings (.env.dev holds actual dev values, .env.sample is the
+# secrets-only template encrypted into .env) and scripts/deploy*.sh for deploy settings.
 #
 # Examples:
 #   make test            # unit + integration tests

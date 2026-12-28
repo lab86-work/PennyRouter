@@ -83,5 +83,6 @@ curl -fsS http://gateway.srv.lan/health                           # confirm
   their own backend keys inside each request (pure BYOK). Config
   keys (catalog judge keys, provider URLs) live in the repo-root
   `.env`, which deploys ship (chmod 600). Never commit any `.env` —
-  only `.env.example` templates are committed.
+  only `.env.environment.sample` / `.env.sample` templates are committed;
+  encrypt the real `.env` with SOPS (`sops encrypt -i .env`).
 - Never commit or push unless explicitly asked (repo rule).

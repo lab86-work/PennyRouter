@@ -10,11 +10,13 @@ cargo run -p pennyrouter-gateway   # serves :8080, PORT=... to override
 curl localhost:8080/health         # {"status":"ok"}
 ```
 
-Settings come in three files: [`.env.example`](../.env.example)
-(documents every variable), the committed `.env.dev` (working dev
-values, generic only), and the gitignored `.env` overlay (secrets +
-custom URLs only). Every variable has a sane default so the commands
-below also work without any of them.
+Settings come in four files: [`.env.environment.sample`](../.env.environment.sample)
+(documents every variable for any environment), the committed
+`.env.dev` (actual dev environment values, generic only), the
+`.env.sample` secrets-only template, and the tracked SOPS-encrypted
+`.env` overlay (secrets + custom URLs only; copy from `.env.sample`
+and encrypt with SOPS, see `.sops.yaml`). Every variable has a sane
+default so the commands below also work without any of them.
 
 ```sh
 make dev   # local dev: builds from source (loads .env.dev + .env)
@@ -119,7 +121,7 @@ Docker-based local dev (see `docker/`):
 ## Configuration
 
 Keep config minimal and env-based (`.env.dev` + `.env` overlay,
-see [`.env.example`](../.env.example)):
+see [`.env.environment.sample`](../.env.environment.sample)):
 `PORT` (container port, 8080 everywhere on the server stack),
 `HOST_PORT` (local-dev published port; the server stack publishes
 nothing), `IMAGE` (local: tag for the build; server: image to
@@ -168,7 +170,7 @@ scoring fails closed while offline tiers still apply), `CATALOG_UI`
 `MODAL_MODELS` / `BASETEN_MODELS` (comma-separated, 1–3 ids each,
 advertised only when the provider base is configured). Popularity
 data: OpenRouter Data API (CC-BY). Exact defaults live in
-[`.env.example`](../.env.example), which stays canonical.
+[`.env.environment.sample`](../.env.environment.sample), which stays canonical.
 
 ## OpenRouter-native clients (Iter 25)
 
@@ -194,7 +196,7 @@ one exception is catalog scoring (Phase 4): the offline
 keys from the environment (`BASETEN_API_KEY`, `MODAL_SCORE_URL`, `MODAL_KEY_ID`,
 `MODAL_KEY_SECRET`, shared `RANKINGS_API_KEY` for the OpenRouter leg,
 `OPENROUTER_SCORE_MODEL` for its model — see
-[`.env.example`](../.env.example)). The gateway never reads them;
+[`.env.environment.sample`](../.env.environment.sample)). The gateway never reads them;
 without them online scoring fails closed while offline tiers still
 apply. Never commit real values.
 

@@ -33,7 +33,8 @@ UIs, with Docker and Terraform (Hetzner) deploys. See
 - OpenAI-compatible input; OpenRouter is the first backend target.
 - The incoming request carries the backend serving key (pure BYOK);
   config keys (catalog score keys, provider URLs) live in the
-  gitignored root `.env` overlay over the committed `.env.dev`.
+  SOPS-encrypted root `.env` overlay (from `.env.sample`) over the committed
+  `.env.dev`.
 
 ## Docs
 

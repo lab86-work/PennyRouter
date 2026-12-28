@@ -3,7 +3,7 @@
 #   make dev   # = docker compose --env-file .env.dev [--env-file .env] up --build
 # Same config split as compose.dev.yaml: generic values from the
 # committed .env.dev via `env_file:`, secrets + custom URLs from the
-# gitignored .env overlay via `environment:` (optional — fail-closed
+# SOPS-encrypted tracked .env overlay (from .env.sample) via `environment:` (optional — fail-closed
 # defaults apply without it). Local differences: images build from
 # source, ports publish to the host (no reverse proxy on a laptop),
 # and catalog-sync mounts the fixture input dir.

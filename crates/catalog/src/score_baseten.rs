@@ -40,11 +40,11 @@ impl BasetenScorer {
     /// Production score: documented base URL + model, key from `BASETEN_API_KEY`.
     pub fn from_env() -> Result<Self, Error> {
         let api_key = std::env::var("BASETEN_API_KEY").map_err(|_| {
-            Error::Scorer("BASETEN_API_KEY is not set (see .env.example)".to_string())
+            Error::Scorer("BASETEN_API_KEY is not set (see .env.sample)".to_string())
         })?;
         if api_key.is_empty() {
             return Err(Error::Scorer(
-                "BASETEN_API_KEY is empty (see .env.example)".to_string(),
+                "BASETEN_API_KEY is empty (see .env.sample)".to_string(),
             ));
         }
         Self::new(Self::BASE_URL, &api_key, Self::MODEL)

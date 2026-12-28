@@ -3,7 +3,7 @@
 # Both compose files split config the same way: generic values via
 # env_file .env.dev, secrets + custom URLs via environment
 # interpolation. The committed .env.dev base must define the generic
-# ones, .env.example must document the custom-URL slot, and
+# ones, .env.environment.sample must document the custom-URL slot, and
 # deploy.sh must ship base + secrets overlay merged (plus the base
 # as .env.dev when referenced). The server file (compose.dev.yaml)
 # additionally publishes no ports: gateway + catalog-ui sit on the
@@ -55,11 +55,16 @@ for v in BASETEN_BASE_URL GATEWAY_UI FETCH_OPENROUTER PROXY_NETWORK; do
 done
 
 # MODAL_BASE_URL is a per-deployment custom URL: documented in the
-# template, real value in the gitignored .env overlay (never committed).
-if grep -Eq "MODAL_BASE_URL" "$ROOT/.env.example"; then
-  echo "PASS: .env.example documents MODAL_BASE_URL"
+# template, real value in the SOPS-encrypted .env overlay (never plaintext).
+if grep -Eq "MODAL_BASE_URL" "$ROOT/.env.environment.sample"; then
+  echo "PASS: .env.environment.sample documents MODAL_BASE_URL"
 else
-  echo "FAIL: .env.example does not document MODAL_BASE_URL"; fail=1
+  echo "FAIL: .env.environment.sample does not document MODAL_BASE_URL"; fail=1
+fi
+if grep -Eq "^MODAL_BASE_URL=" "$ROOT/.env.sample"; then
+  echo "PASS: .env.sample carries the MODAL_BASE_URL slot"
+else
+  echo "FAIL: .env.sample misses MODAL_BASE_URL"; fail=1
 fi
 if [[ -f "$ROOT/.env" ]]; then
   if grep -Eq "^MODAL_BASE_URL=.+" "$ROOT/.env"; then

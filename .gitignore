@@ -16,10 +16,12 @@ target
 # rustc will dump stack traces when hitting an internal compiler error to PWD
 rustc-ice-*.txt
 
-# Local secrets (keys travel with requests, never in the repo).
-# Only `.env` is ignored: `.env.dev` and `.env.example` are committed
-# on purpose (generic values + template, no secrets).
-.env
+# Root `.env` is tracked only SOPS-encrypted (see .sops.yaml); never
+# commit it plaintext. `.env.dev`, `.env.environment.sample` and
+# `.env.sample` are committed plaintext on purpose (actual dev values,
+# full template, secrets-only template — no real secrets).
+# Local-test env files stay ignored plaintext, local only.
+tests/**/.env
 # Local deploy settings (hosts/URLs, may hold tokens). The
 # `.env.deploy.sample` template is committed; the real file is not.
 .env.deploy

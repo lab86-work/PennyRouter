@@ -126,8 +126,9 @@ PennyRouter/
   compose.dev.yaml        # server stack (pulls GHCR images; proxy net, no ports)
   compose.srv.yaml        # server stack variant (builds on host via Dockhand; no ports)
   compose.perf.yaml       # resource-capped perf profile
-  .env.example            # canonical settings template (documents all vars)
-  .env.dev                # committed dev values (generic only)
-  .env                    # gitignored overlay: secrets + custom URLs
+  .env.environment.sample # canonical settings template (documents all vars)
+  .env.dev                # committed actual dev values (generic only)
+  .env.sample             # secrets-only overlay template (encrypt into .env)
+  .env                    # tracked SOPS-encrypted secrets + custom URLs
   .env.deploy.sample      # deploy script settings template
 ```

@@ -1,0 +1,34 @@
+# SOPS configuration (https://getsops.io) for secret-bearing env files.
+#
+# Usage:
+#   cp .env.sample .env                  # then fill actual secrets
+#   sops decrypt -i .env                 # back to plaintext
+#   sops encrypt .env > secrets/prod.env # encrypted copy, safe to commit
+#   sops decrypt secrets/prod.env > .env
+#   sops exec-env secrets/prod.env './scripts/deploy.sh'
+#
+# One age recipient for everything (mlkem768x25519, post-quantum
+# hybrid; needs age >= 1.3). The matching private key never lives in
+# the repo: point SOPS_AGE_KEY_FILE at it, or put it in
+# ~/.config/sops/age/keys.txt. Back it up somewhere safe: without it
+# the encrypted files are lost. Every recipient listed under a rule
+# can decrypt; add CI or another operator by appending their age
+# public key to the `age:` list.
+#
+# Only values are encrypted in dotenv files; keys stay readable.
+# SOPS picks the dotenv format from the file name, so encrypted copies
+# must keep the `.env` suffix (a `.enc` suffix is parsed as JSON/binary
+# and needs explicit --input-type/--output-type dotenv).
+# Root `.env` is tracked SOPS-encrypted (see .gitignore): never commit
+# it plaintext. `.env.deploy` and `tests/**/.env` stay gitignored
+# plaintext/local only; `.env.dev`, `.env.environment.sample` and
+# `.env.sample` stay plaintext on purpose (generic values and
+# placeholders only).
+
+creation_rules:
+  # Local secret overlays (.env, tests/live/.env, ...), deploy
+  # settings (.env.deploy), and encrypted copies meant to be
+  # committed/shared (e.g. secrets/prod.env). Never .env.dev,
+  # .env.sample or .env.environment.sample.
+  - path_regex: (^|/)(\.env|\.env\.deploy|secrets/[^/]+\.env)$
+    age: age1pq1aedtgp2mk5yyse09gzwp37484fpxkv0zcv8cws0qpgwd3d3uad49djp5ekrggejtxjwa56zqk2fyq65vnx9qqnfugy60xjrdaupyk0ncvjaqwlvk7pe4x4td7ww2qg2ezrqagpkrw4a5fwmm6g3na6p307n50prxavhppa6c6c96gcn9cm2asdv3xxmmqjfntwrxx20zkrwn9xk4pxnrxpqeq5q60yh4ym9znj0u3gt3fwn0gt5433tte9qykr3jje4fwvq3uj5qffmhwk60rwqwlvdee94pdp629p2njl6gvfetgqph0q30zavsejk4rxzujk0td2fssyzw67mn3teg2d5x5hx0x8ynngf4u7ge4ap4xh9d0wltsvcv7f78q4pflz0m8fpv2jvpqcfv955nj4ccqnht0qkvjm89nj6vvhqarr72wakcjn4ajq7uxz6566vld8ykt5fv5973gy2dlq5u5j52u2njkdsyczz7z3yc0nxhjwa4se5t53tqdna7frpzk6a7nuf9zgzsnf4n9d75wy932ka8l2np97ffjt4ktpwqd2lpqpzxt25yv9p6z2y6nv2nf27ujg7lakjn4k3vnylezlky5wuaxe6j2crqp3k9ut6uh44qx6x6as5vnfmuge4kmd9kc9lc3z36l3nnw5y26xj6jazxjkpfcxgz53xhckdp3aa3qa59g77vrz7r63lup09ueqc9lrcejjv63wu683rrkxala2ucy3xhcnr6jnymn95exkz8l7yr8d76ylcgf8kqkfuc7j5hy2zv4vwvnmffhxd3cj0ez6ceszfx0p4f4u3dtqrl5ytkpsu639m8jenu5xj4z0lvn0q27sd0enaz7yu4fsqwgs2eftxa8sekglxgjwckkd6knp6rkmx3flzfqwvql8nkg3u0xhn5s20pa4u3s8zjyr8mhk23z6gq2wza78pxkkd67aztsq4t9vw9nsh44awwwls33zmy9hz6wsc4s27vw4phtp9g4y06pwpz2v3cd0rsuzfgvpa23jhfwh09wsnjnfu8uv5wv4veywqhrhlcfnhd6755m0rqm27v9nwtqqk72gvuxyeec3y04ku9wf7py9xrpp660w2wvznrj4mfq7ledjwzscml2sgjxfv7xdxrnxk3j7yvvd7e7wcunfwvu22p83str2dy2d9ryhpwcxq2yf6cwrgv0dxfeyd0zuh94v6g0k3fx9ynqcrysvmskhyk58qh28u9wenjsl45wkmvfdu6kkzkzzgn68wrce4a002s9qdnwrpetpr5y448ehslk0h7qux67j6x4g2xugukvllpqrscl3zgz22vg5uhjptv3futcn90wcykuar6ve5re87pxcanvccs2wqkd5n8sq4utgaypysrnvh3gk59y5uj8pe9dyd3dhjkk7fpsurv4fvjneuu28q82jh93nunmyz9yv6pemxgmem9r5y0xhlqy8rxtfrk5ym9cc82scsq9zygqdr35kygzlr8h7eud84ggsa4x9r58peg8h32vqmctp56hfqs4vp0z5sgwr34dws9j2jccyfpg3l32zdgzfcv9jc98l26t03xa2n3f36rkr5xpu2s2ulf54zxh2zj8vd8v2chjttvnppr9j52ud0d6x5nzudc0208qzk0tqf2t9yhkksvuk7r988zdu5jg7ljegkhm64h7nyxnj0xye3rwxqp2x7xe7yclv92txluc5y8hvhpfplxfpv5dgvutvcjpu5ukxrz24dy2k9fccemhzj9cxsaxy0rmqhtrduayyn3cjwqdugg38g9u95v4an7y79zfcmyq89zpra0zaf9ddud9ukqeptdvr647xdwsphxm4amwwzalwvqdrxmymvmmd0x0xyl98l56pyn842v78ayse3vn32geyqakae6kt8zlns3sr33qf7qgvdak7l6

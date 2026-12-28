@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Validate provider keys from the repo-root .env against free
-# auth-check endpoints (no spend, no chat calls).
+# Validate provider keys from the local-test env and repo-root .env
+# against free auth-check endpoints (no spend, no chat calls).
 #
 # Usage (from the repo root):
 #   ./tests/live/scripts/validate-keys.sh [path-to-env]
+#
+# With no argument reads $ROOT/.env (deploy secrets) then
+# $ROOT/tests/live/.env (local-test-only client keys; later non-empty wins).
 #
 # Checks MODAL_API_KEY (Bearer) against the documented Modal-Key /
 # Modal-Secret pair: both must authenticate the same deployments.
@@ -12,12 +15,26 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-ENV_FILE="${1:-$ROOT/.env}"
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "error: env file not found: $ENV_FILE" >&2
+if [[ $# -gt 0 ]]; then
+  ENV_FILES=("$1")
+else
+  ENV_FILES=("$ROOT/.env" "$ROOT/tests/live/.env")
+fi
+any_file=0
+for f in "${ENV_FILES[@]}"; do [[ -f "$f" ]] && any_file=1; done
+if [[ "$any_file" != 1 ]]; then
+  echo "error: env file not found: ${ENV_FILES[*]}" >&2
   exit 1
 fi
-get() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
+get() {
+  local key="$1" file val="" x
+  for file in "${ENV_FILES[@]}"; do
+    [[ -f "$file" ]] || continue
+    x="$(grep -E "^$key=" "$file" | tail -1 | cut -d= -f2- || true)"
+    if [[ -n "$x" ]]; then val="$x"; fi
+  done
+  printf '%s' "$val"
+}
 
 OPENROUTER_API_KEY="$(get OPENROUTER_API_KEY)"
 BASETEN_API_KEY="$(get BASETEN_API_KEY)"

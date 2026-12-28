@@ -85,9 +85,9 @@ impl Scorer for ModalScorer {
 /// One required score setting: set and non-empty, else a keyed error.
 fn score_env(name: &str) -> Result<String, Error> {
     let value = std::env::var(name)
-        .map_err(|_| Error::Scorer(format!("{name} is not set (see .env.example)")))?;
+        .map_err(|_| Error::Scorer(format!("{name} is not set (see .env.sample)")))?;
     if value.is_empty() {
-        return Err(Error::Scorer(format!("{name} is empty (see .env.example)")));
+        return Err(Error::Scorer(format!("{name} is empty (see .env.sample)")));
     }
     Ok(value)
 }

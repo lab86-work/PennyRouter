@@ -35,7 +35,7 @@ longer than one iteration.
 - App stays provider-agnostic: no cloud SDKs on the request path.
 - Secrets never live in images or Terraform state outputs. Gateway
   serving keys travel with requests (see [api.md](api.md)); config
-  keys live in the gitignored root `.env` overlay — merged into the
+  keys live in the SOPS-encrypted root `.env` overlay — merged into the
   shipped file (chmod 600 on the server) by `deploy.sh`, or pasted
   into the stack-manager env.
 
