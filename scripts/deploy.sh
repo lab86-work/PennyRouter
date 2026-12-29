@@ -29,9 +29,9 @@
 #   DEPLOY_ENV_FILE      Local base env file (generic config).
 #                        Default: the repo-root `.env.dev` (committed actual
 #                        dev values).
-#                        Must define PORT, IMAGE, and PROXY_NETWORK
-#                        (checked); IMAGE and CATALOG_IMAGE must be
-#                        pullable tags. HOST_PORT is local-dev-only —
+#                        Must define PORT and PROXY_NETWORK (checked).
+#                        Image tags come from the compose file's own
+#                        default (GHCR for compose.dev.yaml). HOST_PORT is local-dev-only —
 #                        the server stack publishes no ports (reverse
 #                        proxy), so the post-deploy health check runs
 #                        from a one-off curl container on the proxy
@@ -121,7 +121,7 @@ else
   cat "$BASE_FILE" > "$MERGED"
 fi
 
-for v in PORT IMAGE PROXY_NETWORK; do
+for v in PORT PROXY_NETWORK; do
   if ! grep -Eq "^$v=" "$MERGED"; then
     echo "error: merged env does not define $v (base: $BASE_FILE)" >&2
     exit 1
