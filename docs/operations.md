@@ -124,8 +124,9 @@ Keep config minimal and env-based (`.env.dev` + `.env` overlay,
 see [`.env.environment.sample`](../.env.environment.sample)):
 `PORT` (container port, 8080 everywhere on the server stack),
 `HOST_PORT` (local-dev published port; the server stack publishes
-nothing), `IMAGE` (local: tag for the build; server: image to
-pull), `OPENROUTER_BASE_URL`
+nothing), image tags from each compose file's default (`pennyrouter:dev`
+local, `pennyrouter:srv` build-on-host, GHCR pull for `compose.dev.yaml`;
+`IMAGE` / `CATALOG_IMAGE` override only when set), `OPENROUTER_BASE_URL`
 (upstream for chat completions, default `https://openrouter.ai/api`),
 `MODAL_BASE_URL` (upstream for `modal/…` routes, unset by default),
 `BASETEN_BASE_URL` (upstream for `baseten/…` routes, default
@@ -155,7 +156,7 @@ routing), `CLASSIFIER_BASE_URL` (default: the OpenRouter base),
 No stored key, ever (Q08): the leg uses the caller's `Authorization`
 header, optionally overridden per-request by
 `x-pennyrouter-classifier-key`.
-Catalog pipeline: `CATALOG_IMAGE` (sync image tag), `SYNC_INTERVAL`
+Catalog pipeline: `SYNC_INTERVAL`
 (seconds between sync cycles, 0 = run once), `FETCH_OPENROUTER`
 (1 = live fetch, 0 = baked fixtures), `EXTRA_MODEL_IDS`
 (comma-separated ids fetched individually), `RANKINGS_API_KEY` (menu
